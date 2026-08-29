@@ -1,0 +1,668 @@
+CREATE DATABASE student_record_db;
+USE student_record_db; 
+-- ============================================
+-- TABLE: students
+-- ============================================
+CREATE TABLE students (
+    student_id INT AUTO_INCREMENT PRIMARY KEY,
+    first_name VARCHAR(50) NOT NULL,
+    last_name VARCHAR(50) NOT NULL,
+    email VARCHAR(100) NOT NULL UNIQUE,
+    phone VARCHAR(20) DEFAULT NULL,
+    date_of_birth DATE DEFAULT NULL,
+    enrollment_date DATE NOT NULL DEFAULT (CURRENT_DATE) 
+-- InnoDB = transactions + foreign keys + row locking
+-- utf8mb4 = true full Unicode (emojis work, old utf8 doesn't) 
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4; 
+-- ============================================
+-- TABLE: teachers
+-- ============================================
+CREATE TABLE teachers (
+    teacher_id INT AUTO_INCREMENT PRIMARY KEY,
+    first_name VARCHAR(50) NOT NULL,
+    last_name VARCHAR(50) NOT NULL,
+    email VARCHAR(100) NOT NULL UNIQUE,
+    hire_date DATE DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4; 
+-- ============================================
+-- TABLE: courses
+-- ============================================
+CREATE TABLE courses (
+    course_id INT AUTO_INCREMENT PRIMARY KEY,
+    course_name VARCHAR(100) NOT NULL,
+    credits TINYINT NOT NULL DEFAULT 3,
+    teacher_id INT DEFAULT NULL,
+    FOREIGN KEY (teacher_id) REFERENCES teachers(teacher_id)
+        ON DELETE SET NULL
+        ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- ============================================
+-- TABLE: grades
+-- ============================================
+CREATE TABLE grades (
+    grade_id INT AUTO_INCREMENT PRIMARY KEY,
+    student_id INT NOT NULL,
+    course_id INT NOT NULL,
+    semester VARCHAR(20) NOT NULL,
+    grade DECIMAL(4,2) DEFAULT NULL,
+    FOREIGN KEY (student_id) REFERENCES students(student_id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE,
+    FOREIGN KEY (course_id) REFERENCES courses(course_id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- ============================================
+-- TABLE: attendance
+-- ============================================
+CREATE TABLE attendance (
+    attendance_id INT AUTO_INCREMENT PRIMARY KEY,
+    student_id INT NOT NULL,
+    course_id INT NOT NULL,
+    class_date DATE NOT NULL,
+    status ENUM('Present','Absent','Late','Excused') NOT NULL DEFAULT 'Present',
+    FOREIGN KEY (student_id) REFERENCES students(student_id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE,
+    FOREIGN KEY (course_id) REFERENCES courses(course_id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- ============================================
+-- INDEXES (for performance)
+-- ============================================
+CREATE INDEX idx_courses_teacher_id ON courses(teacher_id);   
+CREATE INDEX idx_grades_student_course ON grades(student_id, course_id);
+CREATE INDEX idx_attendance_student_date ON attendance(student_id, class_date); 
+-- ============================================
+-- VERIFY STRUCTURE
+-- ============================================
+SHOW TABLES; 
+-- ============================================
+-- INSERT SAMPLE DATA
+-- ============================================
+
+-- 1. TEACHERS (3 professors)
+INSERT INTO teachers (first_name, last_name, email, hire_date) VALUES
+('Dr. Sarah', 'Johnson', 'sarah.johnson@university.edu', '2018-08-15'),
+('Prof. Michael', 'Chen', 'michael.chen@university.edu', '2020-01-10'),
+('Dr. Emily', 'Rodriguez', 'emily.rodriguez@university.edu', '2019-05-20');
+
+-- 2. STUDENTS (8 students with varied enrollment dates)
+INSERT INTO students (first_name, last_name, email, phone, date_of_birth, enrollment_date) VALUES
+('James', 'Smith', 'james.smith@student.edu', '555-0101', '2002-03-15', '2024-09-01'),
+('Maria', 'Garcia', 'maria.garcia@student.edu', '555-0102', '2001-11-22', '2024-09-01'),
+('Robert', 'Johnson', 'robert.johnson@student.edu', '555-0103', '2003-07-08', '2025-01-15'),
+('Lisa', 'Wang', 'lisa.wang@student.edu', '555-0104', '2002-09-30', '2024-09-01'),
+('Thomas', 'Brown', 'thomas.brown@student.edu', '555-0105', '2001-05-12', '2024-09-01'),
+('Anna', 'Kim', 'anna.kim@student.edu', '555-0106', '2003-12-01', '2025-01-15'),
+('David', 'Martinez', 'david.martinez@student.edu', '555-0107', '2002-06-18', '2024-09-01'),
+('Sarah', 'Lee', 'sarah.lee@student.edu', '555-0108', '2004-02-28', '2025-06-01');
+
+-- 3. COURSES (5 courses with assigned teachers) 
+INSERT INTO courses (course_name, credits, teacher_id) VALUES
+('Database Systems', 4, 1),      -- Dr. Johnson
+('Data Structures', 3, 2),       -- Prof. Chen
+('Web Development', 3, 3),       -- Dr. Rodriguez
+('Operating Systems', 3, 1),     -- Dr. Johnson
+('Machine Learning', 4, 2);      -- Prof. Chen
+
+-- 4. GRADES (enrollments with grades for Fall 2024 and Spring 2025)
+INSERT INTO grades (student_id, course_id, semester, grade) VALUES
+-- Fall 2024 semester
+(1, 1, 'Fall 2024', 87.50),
+(1, 2, 'Fall 2024', 92.00),
+(2, 1, 'Fall 2024', 78.00),
+(2, 3, 'Fall 2024', 85.50),
+(3, 2, 'Fall 2024', 65.00),
+(3, 4, 'Fall 2024', 70.50),
+(4, 1, 'Fall 2024', 95.00),
+(4, 3, 'Fall 2024', 88.00),
+(5, 2, 'Fall 2024', 74.50),
+(5, 4, 'Fall 2024', 82.00),
+(6, 1, 'Fall 2024', 90.00),
+(6, 5, 'Fall 2024', 85.00),
+(7, 3, 'Fall 2024', 79.00),
+(7, 5, 'Fall 2024', 91.00),
+-- Spring 2025 semester
+(1, 3, 'Spring 2025', 83.00),
+(1, 5, 'Spring 2025', 78.50),
+(2, 2, 'Spring 2025', 88.00),
+(2, 4, 'Spring 2025', 76.00),
+(3, 1, 'Spring 2025', 72.00),
+(3, 5, 'Spring 2025', 81.50),
+(4, 2, 'Spring 2025', 93.00),
+(4, 4, 'Spring 2025', 87.00),
+(5, 1, 'Spring 2025', 69.00),
+(5, 3, 'Spring 2025', 75.00),
+(8, 1, 'Spring 2025', 82.00),
+(8, 2, 'Spring 2025', 79.00); 
+-- 5. ATTENDANCE (20 days of attendance for Fall 2024, 10 days for Spring 2025)
+-- Using stored procedure to generate random attendance (more realistic)
+DELIMITER //
+
+CREATE PROCEDURE GenerateAttendance()
+BEGIN
+    DECLARE v_student_id INT; -- which student+course we're currently generating attendance for 
+    DECLARE v_course_id INT;
+    DECLARE v_class_date DATE;  -- the date we're currently inserting a record for
+    DECLARE v_status ENUM('Present','Absent','Late','Excused'); -- randomly picked attendance status  
+    DECLARE done INT DEFAULT FALSE; -- a flag (0 or 1) that tells us when we've finished looping through all rows 
+    
+    -- Cursor to loop through each student-course enrollment (grades table gives us enrollments)
+    DECLARE cur CURSOR FOR 
+        SELECT DISTINCT student_id, course_id FROM grades;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = TRUE; 
+    
+    /* A cursor lets you loop through query results row by row 
+    (SQL normally works on whole sets at once, but here we need one enrollment at a time).
+
+The cursor's "source" is: get every unique (student, course) pair from grades — this tells us who's actually enrolled in what.
+CONTINUE HANDLER FOR NOT FOUND — this says: "when the cursor runs out of rows, don't throw an error, just set done = TRUE"
+ (this is how MySQL cursors signal 'end of data' — there's no built-in hasNext()). */ 
+    
+    OPEN cur; -- activates the cursor, runs its query 
+    
+    read_loop: LOOP -- — an infinite loop, labeled read_loop so we can break out of it
+        FETCH cur INTO v_student_id, v_course_id; -- grabs the next row and puts values into our variables
+        IF done THEN  -- if the cursor is exhausted, exit the loop 
+            LEAVE read_loop;
+        END IF; 
+        
+        -- Generate 20 attendance records for Fall 2024 (Sept 1 - Sept 30, 2024, weekdays only)
+        SET v_class_date = '2024-09-01';
+        WHILE v_class_date <= '2024-09-30' DO
+            IF DAYOFWEEK(v_class_date) BETWEEN 2 AND 6 THEN -- Monday-Friday
+                SET v_status = ELT(FLOOR(1 + RAND() * 10),  -- 70% Present, 10% each for others
+                    'Present','Present','Present','Present','Present','Present','Present',
+                    'Absent','Late','Excused');
+                INSERT INTO attendance (student_id, course_id, class_date, status)
+                VALUES (v_student_id, v_course_id, v_class_date, v_status);
+            END IF;
+            SET v_class_date = DATE_ADD(v_class_date, INTERVAL 1 DAY);
+        END WHILE;
+        
+        -- 10 days for Spring 2025 (Feb 1 - Feb 14, 2025)
+        SET v_class_date = '2025-02-01';
+        WHILE v_class_date <= '2025-02-14' DO
+            IF DAYOFWEEK(v_class_date) BETWEEN 2 AND 6 THEN
+                SET v_status = ELT(FLOOR(1 + RAND() * 10),
+                    'Present','Present','Present','Present','Present','Present','Present',
+                    'Absent','Late','Excused');
+                INSERT INTO attendance (student_id, course_id, class_date, status)
+                VALUES (v_student_id, v_course_id, v_class_date, v_status);
+            END IF;
+            SET v_class_date = DATE_ADD(v_class_date, INTERVAL 1 DAY);
+        END WHILE;
+        
+    END LOOP;
+    
+    CLOSE cur;
+END //
+
+DELIMITER ;
+
+-- Run the attendance generator
+CALL GenerateAttendance();
+
+-- Drop the procedure after use
+DROP PROCEDURE GenerateAttendance;
+
+-- ============================================
+-- VERIFY DATA LOADED
+-- ============================================
+SELECT 'Students:' AS 'Table', COUNT(*) AS 'Count' FROM students
+UNION ALL
+SELECT 'Teachers:', COUNT(*) FROM teachers
+UNION ALL
+SELECT 'Courses:', COUNT(*) FROM courses
+UNION ALL
+SELECT 'Grades:', COUNT(*) FROM grades
+UNION ALL
+SELECT 'Attendance:', COUNT(*) FROM attendance; 
+
+-- =============================================== 
+SELECT 
+    CONCAT(s.first_name, ' ', s.last_name) AS student_name, -- CONCAT() glues the first and last name into one column (student_name). 
+    c.course_name,
+    g.grade,
+    g.semester
+FROM grades g
+INNER JOIN students s ON g.student_id = s.student_id
+INNER JOIN courses c ON g.course_id = c.course_id
+WHERE g.grade > 80; 
+-- ===============================================
+SELECT 
+    c.course_name,
+    COUNT(g.student_id) AS num_students,
+    ROUND(AVG(g.grade), 2) AS avg_grade
+FROM grades g
+INNER JOIN courses c ON g.course_id = c.course_id
+GROUP BY c.course_id, c.course_name
+ORDER BY avg_grade DESC;
+-- ===============================================
+SELECT
+    CONCAT(s.first_name, ' ', s.last_name) AS student_name,
+    SUM(CASE WHEN a.status = 'Present' THEN 1 ELSE 0 END) AS total_present,
+    SUM(CASE WHEN a.status IN ('Absent','Excused') THEN 1 ELSE 0 END) AS total_absent,
+    ROUND(SUM(CASE WHEN a.status = 'Present' THEN 1 ELSE 0 END) * 100.0 
+        / COUNT(a.attendance_id), 2) AS attendance_percentage
+FROM students s
+LEFT JOIN attendance a ON s.student_id = a.student_id
+GROUP BY s.student_id, s.first_name, s.last_name
+ORDER BY attendance_percentage DESC; 
+-- ============================================
+-- VIEW 1: Student Academic Summary
+-- Shows each student's overall performance
+-- ============================================
+CREATE VIEW vw_student_summary AS
+SELECT 
+    s.student_id,
+    -- Combine first + last name into one readable column
+    CONCAT(s.first_name, ' ', s.last_name) AS student_name,
+    s.email,
+
+    -- Count how many DIFFERENT courses this student has a grade record for
+    -- DISTINCT matters in case a student has multiple grade rows per course (e.g. retakes)
+    COUNT(DISTINCT g.course_id) AS courses_taken,
+
+    -- Average of ALL grades (passing or failing), rounded to 2 decimals
+    ROUND(AVG(g.grade), 2) AS overall_average,
+
+    -- Average of ONLY passing grades (>=70).
+    -- The CASE returns NULL for failing grades, and AVG() ignores NULLs automatically,
+    -- so this correctly averages just the passing ones.
+    ROUND(AVG(CASE WHEN g.grade >= 70 THEN g.grade END), 2) AS passing_average,
+
+    -- Count of passed courses: CASE turns each row into 1 (pass) or 0 (not pass), then SUM adds them up
+    SUM(CASE WHEN g.grade >= 70 THEN 1 ELSE 0 END) AS courses_passed,
+
+    -- Count of failed courses. Must explicitly exclude NULL grades
+    -- (e.g. a course with no grade yet) so they aren't miscounted as failures
+    SUM(CASE WHEN g.grade < 70 AND g.grade IS NOT NULL THEN 1 ELSE 0 END) AS courses_failed
+
+FROM students s
+-- LEFT JOIN (not INNER JOIN) so students with ZERO grades still appear in the report
+-- (their aggregate columns will just come out as NULL/0)
+LEFT JOIN grades g ON s.student_id = g.student_id
+
+-- Group by all non-aggregated student columns so SQL knows how to "bucket" each row
+GROUP BY s.student_id, s.first_name, s.last_name, s.email;
+
+
+-- ============================================
+-- VIEW 2: Course Performance Report
+-- Shows how each course is performing
+-- ============================================
+CREATE VIEW vw_course_performance AS
+SELECT 
+    c.course_id,
+    c.course_name,
+    CONCAT(t.first_name, ' ', t.last_name) AS teacher_name,
+    c.credits,
+
+    -- Number of unique students enrolled/graded in this course
+    COUNT(DISTINCT g.student_id) AS enrolled_students,
+
+    ROUND(AVG(g.grade), 2) AS average_grade,
+    ROUND(MIN(g.grade), 2) AS min_grade,
+    ROUND(MAX(g.grade), 2) AS max_grade,
+
+    -- Pass rate as a percentage:
+    -- (number of passing grades / total grades given) * 100
+    -- Multiplying by 100.0 (not 100) forces decimal division instead of integer division
+    ROUND(SUM(CASE WHEN g.grade >= 70 THEN 1 ELSE 0 END) * 100.0 
+        / COUNT(g.student_id), 2) AS pass_rate_percentage
+
+FROM courses c
+-- LEFT JOIN teachers: keeps the course visible even if teacher_id is NULL (unassigned course)
+LEFT JOIN teachers t ON c.teacher_id = t.teacher_id
+-- LEFT JOIN grades: keeps the course visible even if no one has been graded yet
+LEFT JOIN grades g ON c.course_id = g.course_id
+
+GROUP BY c.course_id, c.course_name, t.first_name, t.last_name, c.credits;
+-- ⚠️ Note: COUNT(g.student_id) in pass_rate_percentage will be 0 if a course has
+-- no grades at all, which would cause a divide-by-zero error. Worth guarding against
+-- (e.g. with NULLIF(COUNT(g.student_id), 0)) if that case is possible in your data.
+
+
+-- ============================================
+-- VIEW 3: Attendance Dashboard
+-- Shows attendance patterns by student
+-- ============================================
+CREATE VIEW vw_attendance_dashboard AS
+SELECT 
+    CONCAT(s.first_name, ' ', s.last_name) AS student_name,
+    c.course_name,
+
+    -- Total number of attendance records logged for this student+course combo
+    COUNT(a.attendance_id) AS total_classes,
+
+    -- Break down attendance by status using CASE + SUM ("conditional counting" pattern)
+    SUM(CASE WHEN a.status = 'Present' THEN 1 ELSE 0 END) AS present_count,
+    SUM(CASE WHEN a.status = 'Absent'  THEN 1 ELSE 0 END) AS absent_count,
+    SUM(CASE WHEN a.status = 'Late'    THEN 1 ELSE 0 END) AS late_count,
+    SUM(CASE WHEN a.status = 'Excused' THEN 1 ELSE 0 END) AS excused_count,
+
+    -- % of classes attended (Present only)
+    ROUND(SUM(CASE WHEN a.status = 'Present' THEN 1 ELSE 0 END) * 100.0 
+        / COUNT(a.attendance_id), 2) AS attendance_percentage,
+
+    -- % of classes that count as a "penalty" (Absent OR Late, but not Excused)
+    ROUND(SUM(CASE WHEN a.status IN ('Absent', 'Late') THEN 1 ELSE 0 END) * 100.0 
+        / COUNT(a.attendance_id), 2) AS penalty_percentage
+
+FROM students s
+-- INNER JOINs here (not LEFT) mean: students with no attendance records at all,
+-- or courses with no attendance records, will NOT appear in this view.
+-- This is different from Views 1 & 2, which deliberately used LEFT JOIN.
+JOIN attendance a ON s.student_id = a.student_id
+JOIN courses c ON a.course_id = c.course_id
+
+GROUP BY s.student_id, s.first_name, s.last_name, c.course_id, c.course_name
+
+-- Sort so the best-attendance students/courses show up first
+ORDER BY attendance_percentage DESC; 
+-- ============================================
+-- PROCEDURE 1: Enroll Student in Course
+-- Prevents duplicate enrollment
+-- ============================================
+
+-- DELIMITER changes the "end of statement" character from ; to //
+-- This is necessary because the procedure body itself contains semicolons,
+-- and MySQL needs a way to tell "end of one inner statement" apart from
+-- "end of the whole CREATE PROCEDURE statement"
+DELIMITER //
+
+CREATE PROCEDURE sp_enroll_student(
+    IN p_student_id INT,        -- IN = input-only parameter (read, not modified/returned)
+    IN p_course_id INT,
+    IN p_semester VARCHAR(20)
+)
+BEGIN
+    -- EXISTS is efficient here: it stops scanning as soon as it finds ONE match,
+    -- it doesn't need to count rows, just check "does at least one exist?"
+    IF EXISTS (
+        SELECT 1 FROM grades 
+        WHERE student_id = p_student_id 
+        AND course_id = p_course_id 
+        AND semester = p_semester
+    ) THEN
+        -- Duplicate found: return a message instead of inserting
+        SELECT 'Student already enrolled in this course for this semester' AS message;
+    ELSE
+        -- No duplicate: create the enrollment record.
+        -- grade is inserted as NULL because the course hasn't been graded yet
+        -- (this matches "In Progress" logic used later in the report card procedure)
+        INSERT INTO grades (student_id, course_id, semester, grade)
+        VALUES (p_student_id, p_course_id, p_semester, NULL);
+        SELECT 'Enrollment successful!' AS message;
+    END IF;
+END //
+
+-- Switch the delimiter back to normal ; for the rest of the script
+DELIMITER ;
+
+
+-- ============================================
+-- PROCEDURE 2: Calculate Semester GPA for a Student
+-- ============================================
+DELIMITER //
+CREATE PROCEDURE sp_calculate_gpa(
+    IN p_student_id INT,
+    IN p_semester VARCHAR(20)
+)
+BEGIN
+    SELECT 
+        CONCAT(s.first_name, ' ', s.last_name) AS student_name,
+        p_semester AS semester,          -- Just echoes back the input parameter as a column
+        COUNT(g.grade_id) AS courses_taken,
+        ROUND(AVG(g.grade), 2) AS semester_average,
+
+        -- weighted GPA calculation. A typical GPA system converts letter grades to
+        -- grade points (A=4.0, B=3.0...) and weights by credit hours. Worth flagging
+        -- if this needs to match a real institutional GPA scale.
+        ROUND(AVG(g.grade) * 0.1, 2) AS estimated_gpa
+    FROM students s
+    -- INNER JOIN: if the student has no grades in this semester, they get NO row back at all
+    -- (as opposed to a row with zeros/NULLs). Worth handling in the app layer.
+    JOIN grades g ON s.student_id = g.student_id
+    WHERE s.student_id = p_student_id 
+    AND g.semester = p_semester
+    GROUP BY s.student_id, s.first_name, s.last_name;
+END //
+DELIMITER ;
+
+
+-- ============================================
+-- PROCEDURE 3: Generate Report Card for Student
+-- ============================================
+DELIMITER //
+CREATE PROCEDURE sp_student_report_card(
+    IN p_student_id INT,
+    IN p_semester VARCHAR(20)
+)
+BEGIN
+    -- First result set: one row per course, with letter grade
+    SELECT 
+        CONCAT(s.first_name, ' ', s.last_name) AS student_name,
+        s.email,
+        c.course_name,
+        c.credits,
+        g.grade,
+
+        -- Converts numeric grade to letter grade.
+        -- Order matters here: CASE evaluates top-to-bottom and stops at the first match,
+        -- so higher thresholds must be listed first (90 before 80 before 70, etc.)
+        CASE 
+            WHEN g.grade >= 90 THEN 'A'
+            WHEN g.grade >= 80 THEN 'B'
+            WHEN g.grade >= 70 THEN 'C'
+            WHEN g.grade >= 60 THEN 'D'
+            WHEN g.grade IS NULL THEN 'In Progress'  -- Handles the NULL grade from sp_enroll_student
+            ELSE 'F'                                  -- Anything below 60 (and not NULL)
+        END AS letter_grade,
+        g.semester
+    FROM students s
+    JOIN grades g ON s.student_id = g.student_id
+    JOIN courses c ON g.course_id = c.course_id
+    WHERE s.student_id = p_student_id 
+    AND g.semester = p_semester
+    ORDER BY c.course_name;
+    
+    -- Second result set: a summary row.
+    -- Note: a stored procedure CAN return multiple result sets like this —
+    -- the calling application needs to know to read both (e.g. in a script/API,
+    -- you'd loop through "next result set" rather than expecting just one table back)
+    SELECT 
+        'SEMESTER SUMMARY' AS report_section,  -- Just a label so the app can identify this result set
+        COUNT(g.grade_id) AS total_courses,
+        ROUND(AVG(g.grade), 2) AS semester_average,
+        SUM(c.credits) AS total_credits
+    FROM students s
+    JOIN grades g ON s.student_id = g.student_id
+    JOIN courses c ON g.course_id = c.course_id
+    WHERE s.student_id = p_student_id 
+    AND g.semester = p_semester;
+END //
+DELIMITER ;
+-- ============================================
+-- TRIGGER: Auto-update enrollment date when student inserted
+-- ============================================
+DELIMITER //
+CREATE TRIGGER trg_student_enrollment_date
+BEFORE INSERT ON students     -- Fires before each row is inserted into `students`
+FOR EACH ROW
+BEGIN
+    -- NEW refers to the row about to be inserted.
+    -- If the caller didn't supply an enrollment_date, default it to today's date.
+    -- This is a common pattern for "auto-fill on insert" without needing
+    -- a DEFAULT CURRENT_DATE column definition (useful if the column type
+    -- or DB version doesn't support that, or if you want conditional logic).
+    IF NEW.enrollment_date IS NULL THEN
+        SET NEW.enrollment_date = CURDATE();
+    END IF;
+END //
+DELIMITER ;
+
+
+-- ============================================
+-- TRIGGER: Prevent grade entry if student not enrolled
+-- ============================================
+DELIMITER //
+CREATE TRIGGER trg_check_enrollment_before_grade
+BEFORE INSERT ON grades
+FOR EACH ROW
+BEGIN
+    -- DECLARE creates a local variable scoped to this trigger
+    DECLARE enrollment_exists INT;
+    
+    -- is calculated but not checked with an IF. It's dead code left over,
+    -- probably, from an earlier version of this trigger. Safe to delete,
+    -- or it should have been used in a condition and was forgotten.
+    SELECT COUNT(*) INTO enrollment_exists
+    FROM grades
+    WHERE student_id = NEW.student_id 
+    AND course_id = NEW.course_id 
+    AND semester = NEW.semester;
+    
+    -- Only warn if trying to insert a grade without an enrollment record
+    -- (Since grades table IS the enrollment, we just check if student exists)
+    -- "enrollment" (a matching row in `grades`) — it checks that the student
+    -- exists in `students` at all. That's a foreign-key-style validity check,
+    -- not a duplicate-enrollment check. (Duplicate-enrollment prevention is
+    -- already handled separately in sp_enroll_student.)
+    IF NOT EXISTS (SELECT 1 FROM students WHERE student_id = NEW.student_id) THEN
+        -- SIGNAL manually raises a custom error and ABORTS the insert.
+        -- SQLSTATE '45000' is the generic "unhandled user-defined exception" code —
+        -- MySQL's way of letting you throw an error with your own message.
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Student does not exist';
+    END IF;
+    
+    -- Same idea, but validates the course_id being inserted
+    IF NOT EXISTS (SELECT 1 FROM courses WHERE course_id = NEW.course_id) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Course does not exist';
+    END IF;
+END //
+DELIMITER ; 
+-- Test Views
+SELECT * FROM vw_student_summary;
+SELECT * FROM vw_course_performance;
+SELECT * FROM vw_attendance_dashboard WHERE attendance_percentage < 90;
+
+-- Test Procedures
+CALL sp_enroll_student(1, 4, 'Fall 2026'); -- Try enrolling James in OS
+CALL sp_calculate_gpa(1, 'Fall 2024');
+CALL sp_student_report_card(4, 'Fall 2024'); -- Lisa Wang's report card 
+-- ============================================
+-- TOP 3 COURSES BY AVERAGE GRADE
+-- Only students with ≥70% attendance
+-- ============================================
+SELECT 
+    c.course_name,
+    ROUND(AVG(g.grade), 2) AS average_grade,
+    COUNT(DISTINCT g.student_id) AS eligible_students,
+    ROUND(AVG(a.attendance_percentage), 2) AS avg_attendance_pct
+FROM courses c
+INNER JOIN grades g ON c.course_id = g.course_id
+INNER JOIN (
+    -- Subquery: Calculate attendance percentage per student per course
+    SELECT 
+        student_id,
+        course_id,
+        ROUND(SUM(CASE WHEN status = 'Present' THEN 1 ELSE 0 END) * 100.0 
+            / COUNT(attendance_id), 2) AS attendance_percentage
+    FROM attendance
+    GROUP BY student_id, course_id
+) a ON g.student_id = a.student_id AND g.course_id = a.course_id
+WHERE a.attendance_percentage >= 70  -- <-- YOUR FILTER!
+GROUP BY c.course_id, c.course_name
+ORDER BY average_grade DESC
+LIMIT 3;  -- <-- YOUR LIMIT! 
+-- ============================================
+-- SECURITY SETUP (Section 5.1 from doc)
+-- ============================================
+
+-- 1. ADMIN USER (Full access)
+-- Note: In MySQL, root already has all privileges.
+-- We'll create a separate admin user for safety:
+
+CREATE USER IF NOT EXISTS 'admin_user'@'localhost' 
+IDENTIFIED BY 'Admin@StrongPass123';
+
+GRANT ALL PRIVILEGES ON student_record_db.* 
+TO 'admin_user'@'localhost';
+
+-- 2. APP USER (CRUD operations, no DDL)
+CREATE USER IF NOT EXISTS 'app_user'@'localhost' 
+IDENTIFIED BY 'App@UserPass456';
+
+GRANT SELECT, INSERT, UPDATE, DELETE 
+ON student_record_db.* 
+TO 'app_user'@'localhost';
+
+-- 3. REPORT VIEWER (Read-only)
+CREATE USER IF NOT EXISTS 'report_viewer'@'localhost' 
+IDENTIFIED BY 'Report@View789';
+
+GRANT SELECT 
+ON student_record_db.* 
+TO 'report_viewer'@'localhost';
+
+-- Apply changes
+FLUSH PRIVILEGES;
+
+-- ============================================
+-- VERIFY PERMISSIONS
+-- ============================================
+
+-- Check users created
+SELECT User, Host FROM mysql.user 
+WHERE User IN ('admin_user', 'app_user', 'report_viewer');
+
+-- Check privileges for each
+SHOW GRANTS FOR 'admin_user'@'localhost';
+SHOW GRANTS FOR 'app_user'@'localhost';
+SHOW GRANTS FOR 'report_viewer'@'localhost';
+-- ============================================
+-- BACKUP PROCEDURE (Section 5.2)
+-- ============================================
+
+-- Create a stored procedure to handle backups
+DELIMITER //
+
+CREATE PROCEDURE sp_backup_database()
+BEGIN
+    DECLARE backup_filename VARCHAR(255);
+    SET backup_filename = CONCAT('backup_', CURDATE(), '.sql');
+    
+    -- Note: This is a SQL wrapper - actual backup requires mysqldump from OS level
+    -- But we can create an event to remind/trigger backups
+    
+    SELECT CONCAT(
+        'Run this command in terminal: ',
+        'mysqldump -u root -p student_record_db > /path/to/backups/',
+        backup_filename
+    ) AS backup_command;
+    
+    -- Log the backup request
+    INSERT INTO backup_log (backup_date, filename, status) 
+    VALUES (NOW(), backup_filename, 'Requested');
+    
+END //
+
+DELIMITER ;
+
+-- Create backup log table (extension of your doc)
+CREATE TABLE IF NOT EXISTS backup_log (
+    log_id INT AUTO_INCREMENT PRIMARY KEY,
+    backup_date DATETIME NOT NULL,
+    filename VARCHAR(255) NOT NULL,
+    status VARCHAR(50) NOT NULL,
+    notes TEXT
+) ENGINE=InnoDB;
+
+-- Test backup procedure
+CALL sp_backup_database();
